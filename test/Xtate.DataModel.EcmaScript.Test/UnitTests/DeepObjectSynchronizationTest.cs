@@ -21,7 +21,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Xtate.DataModel.EcmaScript.Internal;
 using Xtate.DataModel.EcmaScript.Services;
-using Xtate.DataModel.Services;
 using Xtate.DataTypes;
 
 namespace Xtate.DataModel.EcmaScript.Test.UnitTests;
@@ -134,9 +133,11 @@ public class DeepObjectSynchronizationTest
 	public void SharedNestedDataModelReferenceStaysSynchronizedAcrossJavaScriptPaths()
 	{
 		var engine = CreateEngine();
-		var shared = DataModelConverter.CreateAsObject();
+		var shared = new DataModelList();
+		shared.SetMetaTypeAsObject();
 		shared["value"] = 1;
-		var root = DataModelConverter.CreateAsObject();
+		var root = new DataModelList();
+		root.SetMetaTypeAsObject();
 		root["left"] = shared;
 		root["right"] = shared;
 		Expose(engine, name: "model", root);
@@ -168,10 +169,12 @@ public class DeepObjectSynchronizationTest
 	public void DeepUndefinedAndNullValuesStaySynchronized()
 	{
 		var engine = CreateEngine();
-		var values = DataModelConverter.CreateAsArray();
+		var values = new DataModelList();
+		values.SetMetaTypeAsArray();
 		values.Add(DataModelValue.Undefined);
 		values.Add(DataModelValue.Null);
-		var root = DataModelConverter.CreateAsObject();
+		var root = new DataModelList();
+		root.SetMetaTypeAsObject();
 		root["values"] = values;
 		Expose(engine, name: "model", root);
 
@@ -180,7 +183,7 @@ public class DeepObjectSynchronizationTest
 
 		engine.JintEngine.Execute("model.values[0] = null; model.values[1] = undefined");
 
-		Assert.IsTrue(values[1].IsUndefined());
+		Assert.IsTrue(values[1].IsUndefined);
 		Assert.AreEqual(DataModelValueType.Null, values[0].Type);
 	}
 
@@ -220,21 +223,26 @@ public class DeepObjectSynchronizationTest
 
 	private static (DataModelList Root, DataModelList Profile, DataModelList Items, DataModelList FirstItem, DataModelList Details) CreateDeepTree()
 	{
-		var details = DataModelConverter.CreateAsObject();
+		var details = new DataModelList();
+		details.SetMetaTypeAsObject();
 		details["active"] = true;
 
-		var firstItem = DataModelConverter.CreateAsObject();
+		var firstItem = new DataModelList();
+		firstItem.SetMetaTypeAsObject();
 		firstItem["title"] = "first";
 		firstItem["details"] = details;
 
-		var items = DataModelConverter.CreateAsArray();
+		var items = new DataModelList();
+		items.SetMetaTypeAsArray();
 		items.Add(firstItem);
 
-		var profile = DataModelConverter.CreateAsObject();
+		var profile = new DataModelList();
+		profile.SetMetaTypeAsObject();
 		profile["name"] = "root";
 		profile["items"] = items;
 
-		var root = DataModelConverter.CreateAsObject();
+		var root = new DataModelList();
+		root.SetMetaTypeAsObject();
 		root["profile"] = profile;
 
 		return (root, profile, items, firstItem, details);

@@ -29,7 +29,6 @@ using Moq;
 using Xtate.Ancestor;
 using Xtate.DataModel.EcmaScript.Internal;
 using Xtate.DataModel.EcmaScript.Services;
-using Xtate.DataModel.Services;
 using Xtate.DataTypes;
 using Xtate.ResourceLoaders;
 using Xtate.StateMachine;
@@ -63,7 +62,8 @@ public class EngineEvaluatorCoverageTest
 	[TestMethod]
 	public async Task EngineAssignmentsHandleRootVariablesMembersAndPersistentGlobals()
 	{
-		var nested = DataModelConverter.CreateAsObject();
+		var nested = new DataModelList();
+		nested.SetMetaTypeAsObject();
 		nested["value"] = "before";
 		var dataModel = new DataModelList { ["target"] = "old", ["nested"] = nested, ["setterCreations"] = 0 };
 		var engine = CreateEngine(dataModel);
@@ -124,7 +124,8 @@ public class EngineEvaluatorCoverageTest
 	[TestMethod]
 	public async Task LocationEvaluatorReadsNamesAndAssignsGlobalVariablesAndMembers()
 	{
-		var nested = DataModelConverter.CreateAsObject();
+		var nested = new DataModelList();
+		nested.SetMetaTypeAsObject();
 		nested["value"] = "before";
 		var dataModel = new DataModelList { ["target"] = "old", ["nested"] = nested };
 		var engine = CreateEngine(dataModel);
@@ -150,7 +151,8 @@ public class EngineEvaluatorCoverageTest
 		await member.SetValue(new TestObject("member"));
 		Assert.AreEqual(expected: "member", nested["value"].AsString());
 
-		var collisionValue = DataModelConverter.CreateAsObject();
+		var collisionValue = new DataModelList();
+		collisionValue.SetMetaTypeAsObject();
 		collisionValue["value"] = "before";
 		dataModel["__xtate_location_value"] = collisionValue;
 		var collisionSource = Mock.Of<ILocationExpression>(expression => expression.Expression == "__xtate_location_value.value");
@@ -169,9 +171,11 @@ public class EngineEvaluatorCoverageTest
 	[TestMethod]
 	public async Task LocationEvaluatorSetValueUpdatesRootAndNestedLocations()
 	{
-		var nested = DataModelConverter.CreateAsObject();
+		var nested = new DataModelList();
+		nested.SetMetaTypeAsObject();
 		nested["value"] = "before";
-		var collisionValue = DataModelConverter.CreateAsObject();
+		var collisionValue = new DataModelList();
+		collisionValue.SetMetaTypeAsObject();
 		collisionValue["value"] = "before";
 		var dataModel = new DataModelList
 						{
@@ -268,7 +272,8 @@ public class EngineEvaluatorCoverageTest
 	[TestMethod]
 	public async Task LocationEvaluatorAvoidsSetterParameterNameCollisions()
 	{
-		var target = DataModelConverter.CreateAsObject();
+		var target = new DataModelList();
+		target.SetMetaTypeAsObject();
 		target["value"] = "before";
 		var dataModel = new DataModelList { ["__xv"] = target };
 		var engine = CreateEngine(dataModel);

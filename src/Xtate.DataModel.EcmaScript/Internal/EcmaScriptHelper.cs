@@ -18,7 +18,6 @@
 using System.Globalization;
 using Jint.Runtime;
 using Jint.Runtime.Interop;
-using Xtate.DataModel.Services;
 using Xtate.DataTypes;
 
 namespace Xtate.DataModel.EcmaScript.Internal;
@@ -45,7 +44,7 @@ internal static class EcmaScriptHelper
 			   };
 
 		static ObjectInstance GetWrapper(Engine engine, DataModelList list) =>
-			DataModelConverter.IsArray(list) ? ObjectWrapper.Create(engine, new DataModelListWrapper(engine, list)) : new DataModelObjectWrapper(engine, list);
+			list.IsArray ? ObjectWrapper.Create(engine, new DataModelListWrapper(engine, list)) : new DataModelObjectWrapper(engine, list);
 	}
 
 	public static DataModelValue JsValueToDataModelValue(JsValue jsValue) =>
@@ -79,7 +78,8 @@ internal static class EcmaScriptHelper
 		{
 			case ArrayInstance array:
 			{
-				var list = DataModelConverter.CreateAsArray();
+				var list = new DataModelList();
+				list.SetMetaTypeAsArray();
 
 				foreach (var (key, _) in array.GetOwnProperties())
 				{
@@ -93,7 +93,8 @@ internal static class EcmaScriptHelper
 			}
 			default:
 			{
-				var list = DataModelConverter.CreateAsObject();
+				var list = new DataModelList();
+				list.SetMetaTypeAsObject();
 
 				foreach (var (key, _) in objectInstance.GetOwnProperties())
 				{

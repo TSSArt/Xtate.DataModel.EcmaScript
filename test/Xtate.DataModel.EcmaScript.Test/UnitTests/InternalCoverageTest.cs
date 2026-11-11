@@ -25,7 +25,6 @@ using Jint.Native;
 using Jint.Runtime.Descriptors;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Xtate.DataModel.EcmaScript.Internal;
-using Xtate.DataModel.Services;
 using Xtate.DataTypes;
 using PropertyDescriptor = Jint.Runtime.Descriptors.PropertyDescriptor;
 
@@ -39,7 +38,7 @@ public class InternalCoverageTest
 	{
 		var engine = new Engine();
 
-		Assert.IsTrue(EcmaScriptHelper.JsValueToDataModelValue(JsValue.Undefined).IsUndefined());
+		Assert.IsTrue(EcmaScriptHelper.JsValueToDataModelValue(JsValue.Undefined).IsUndefined);
 		Assert.AreEqual(DataModelValueType.Null, EcmaScriptHelper.JsValueToDataModelValue(JsValue.Null).Type);
 		Assert.IsTrue(EcmaScriptHelper.JsValueToDataModelValue(JsValue.FromObject(engine, value: true)).AsBoolean());
 		Assert.AreEqual(expected: "ordinary text", EcmaScriptHelper.JsValueToDataModelValue("ordinary text").AsString());
@@ -49,14 +48,15 @@ public class InternalCoverageTest
 		var array = EcmaScriptHelper.JsValueToDataModelValue(engine.Evaluate("[1,,3]"));
 		Assert.AreEqual(expected: 3, array.AsList().Count);
 		Assert.AreEqual(expected: 1, array.AsList()[0].AsNumber().ToInt32());
-		Assert.IsTrue(array.AsList()[1].IsUndefined());
+		Assert.IsTrue(array.AsList()[1].IsUndefined);
 		Assert.AreEqual(expected: 3, array.AsList()[2].AsNumber().ToInt32());
 
 		var obj = EcmaScriptHelper.JsValueToDataModelValue(engine.Evaluate("({ visible: 'yes', get computed() { return 7; } })"));
 		Assert.AreEqual(expected: "yes", obj.AsList()["visible"].AsString());
 		Assert.AreEqual(expected: 7, obj.AsList()["computed"].AsNumber().ToInt32());
 
-		var wrapped = DataModelConverter.CreateAsObject();
+		var wrapped = new DataModelList();
+		wrapped.SetMetaTypeAsObject();
 		wrapped["key"] = "value";
 		Assert.AreSame(wrapped, EcmaScriptHelper.JsValueToDataModelValue(new DataModelObjectWrapper(engine, wrapped)).AsList());
 		Assert.ThrowsExactly<InvalidOperationException>(() => EcmaScriptHelper.JsValueToDataModelValue(engine.Evaluate("Symbol('x')")));
@@ -91,7 +91,8 @@ public class InternalCoverageTest
 	public void ObjectWrapperSynchronizesPropertiesWithTheBackingList()
 	{
 		var engine = new Engine();
-		var list = DataModelConverter.CreateAsObject();
+		var list = new DataModelList();
+		list.SetMetaTypeAsObject();
 		list["existing"] = "before";
 		var wrapper = new DataModelObjectWrapper(engine, list);
 		engine.Global.Set(property: "model", wrapper);
@@ -116,7 +117,8 @@ public class InternalCoverageTest
 	[TestMethod]
 	public void ObjectWrapperHandlesDuplicateBackingKeys()
 	{
-		var list = DataModelConverter.CreateAsObject();
+		var list = new DataModelList();
+		list.SetMetaTypeAsObject();
 		list.Add(key: "duplicate", value: "first");
 		list.Add(key: "duplicate", value: "second");
 
@@ -137,7 +139,8 @@ public class InternalCoverageTest
 	public void ReadonlyObjectWrapperExposesExistingAndUndefinedMissingProperties()
 	{
 		var engine = new Engine();
-		var source = DataModelConverter.CreateAsObject();
+		var source = new DataModelList();
+		source.SetMetaTypeAsObject();
 		source["existing"] = "value";
 		var list = source.CloneAsReadOnly();
 		var wrapper = new DataModelObjectWrapper(engine, list);
@@ -153,7 +156,8 @@ public class InternalCoverageTest
 	public void ListWrapperImplementsCollectionAndListOperations()
 	{
 		var engine = new Engine();
-		var list = DataModelConverter.CreateAsArray();
+		var list = new DataModelList();
+		list.SetMetaTypeAsArray();
 		list.Add("first");
 		list.Add("second");
 		IList<JsValue?> wrapper = new DataModelListWrapper(engine, list);
@@ -195,7 +199,8 @@ public class InternalCoverageTest
 	public void ObjectWrapperRefreshesStaleAndNonProxyProperties()
 	{
 		var engine = new Engine();
-		var list = DataModelConverter.CreateAsObject();
+		var list = new DataModelList();
+		list.SetMetaTypeAsObject();
 		list["stale"] = "value";
 		var wrapper = new TestDataModelObjectWrapper(engine, list);
 
@@ -230,9 +235,10 @@ public class InternalCoverageTest
 
 		var foreignWrapper = JsValue.FromObject(engine, new object());
 		var convertedForeignWrapper = EcmaScriptHelper.JsValueToDataModelValue(foreignWrapper);
-		Assert.IsTrue(DataModelConverter.IsObject(convertedForeignWrapper.AsList()));
+		Assert.IsTrue(convertedForeignWrapper.AsList().IsObjectMetaType);
 
-		var list = DataModelConverter.CreateAsObject();
+		var list = new DataModelList();
+		list.SetMetaTypeAsObject();
 		list["value"] = 42;
 		var jsWrapper = EcmaScriptHelper.DataModelValueToJsValue(engine, list);
 		var wrappedValue = EcmaScriptHelper.JsValueToDataModelValue(jsWrapper);

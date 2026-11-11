@@ -24,7 +24,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Xtate.DataModel.EcmaScript.Internal;
 using Xtate.DataModel.EcmaScript.Services;
-using Xtate.DataModel.Services;
 using Xtate.DataTypes;
 
 namespace Xtate.DataModel.EcmaScript.Test.UnitTests;
@@ -49,9 +48,11 @@ public class EcmaScriptConversionTest
 	public void HelperCreatesLiveWrappersForLists()
 	{
 		var engine = CreateEngine();
-		var array = DataModelConverter.CreateAsArray();
+		var array = new DataModelList();
+		array.SetMetaTypeAsArray();
 		array.Add("first");
-		var obj = DataModelConverter.CreateAsObject();
+		var obj = new DataModelList();
+		obj.SetMetaTypeAsObject();
 		obj["name"] = "before";
 
 		var jsArray = EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, array);
@@ -73,7 +74,8 @@ public class EcmaScriptConversionTest
 	public void ArrayWrapperReadsAndWritesTheBackingList()
 	{
 		var engine = CreateEngine();
-		var array = DataModelConverter.CreateAsArray();
+		var array = new DataModelList();
+		array.SetMetaTypeAsArray();
 		array.Add("first");
 		var wrapper = EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, array);
 		engine.JintEngine.SetValue(name: "items", wrapper);
@@ -91,7 +93,7 @@ public class EcmaScriptConversionTest
 		var engine = CreateEngine();
 		var jint = engine.JintEngine;
 
-		Assert.IsTrue(Convert(jint.Evaluate("undefined")).IsUndefined());
+		Assert.IsTrue(Convert(jint.Evaluate("undefined")).IsUndefined);
 		Assert.AreEqual(DataModelValueType.Null, Convert(jint.Evaluate("null")).Type);
 		Assert.IsTrue(Convert(jint.Evaluate("true")).AsBoolean());
 		Assert.AreEqual(expected: "ordinary text", Convert(jint.Evaluate("'ordinary text'")).AsString());
@@ -107,10 +109,10 @@ public class EcmaScriptConversionTest
 		var value = Convert(engine.JintEngine.Evaluate("[1,,3]"));
 		var list = value.AsList();
 
-		Assert.IsTrue(DataModelConverter.IsArray(list));
+		Assert.IsTrue(list.IsArrayMetaType);
 		Assert.AreEqual(expected: 3, list.Count);
 		Assert.AreEqual(expected: 1, list[0].AsNumber().ToInt32());
-		Assert.IsTrue(list[1].IsUndefined());
+		Assert.IsTrue(list[1].IsUndefined);
 		Assert.AreEqual(expected: 3, list[2].AsNumber().ToInt32());
 	}
 
@@ -122,7 +124,7 @@ public class EcmaScriptConversionTest
 		var value = Convert(engine.JintEngine.Evaluate("({ visible: 'yes', get computed() { return 7; } })"));
 		var list = value.AsList();
 
-		Assert.IsTrue(DataModelConverter.IsObject(list));
+		Assert.IsTrue(list.IsObjectMetaType);
 		Assert.AreEqual(expected: "yes", list["visible"].AsString());
 		Assert.AreEqual(expected: 7, list["computed"].AsNumber().ToInt32());
 	}
@@ -131,7 +133,8 @@ public class EcmaScriptConversionTest
 	public void ObjectWrapperReflectsBackingListChangesAndEnumeration()
 	{
 		var engine = CreateEngine();
-		var list = DataModelConverter.CreateAsObject();
+		var list = new DataModelList();
+		list.SetMetaTypeAsObject();
 		list["existing"] = "before";
 		var wrapper = (DataModelObjectWrapper)EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, list).AsObject();
 		engine.JintEngine.SetValue(name: "model", wrapper);
@@ -153,7 +156,8 @@ public class EcmaScriptConversionTest
 	public void ObjectWrapperRemoveOwnPropertyUpdatesBackingList()
 	{
 		var engine = CreateEngine();
-		var list = DataModelConverter.CreateAsObject();
+		var list = new DataModelList();
+		list.SetMetaTypeAsObject();
 		list["value"] = "present";
 		var wrapper = (DataModelObjectWrapper)EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, list).AsObject();
 		_ = wrapper.GetOwnProperties().ToArray();
@@ -231,9 +235,11 @@ public class EcmaScriptConversionTest
 	public void NestedObjectMutationUpdatesTheOriginalDataModelList()
 	{
 		var engine = CreateEngine();
-		var nested = DataModelConverter.CreateAsObject();
+		var nested = new DataModelList();
+		nested.SetMetaTypeAsObject();
 		nested["value"] = "before";
-		var list = DataModelConverter.CreateAsArray();
+		var list = new DataModelList();
+		list.SetMetaTypeAsArray();
 		list.Add(nested);
 		engine.JintEngine.SetValue(name: "items", EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, list));
 
@@ -246,8 +252,10 @@ public class EcmaScriptConversionTest
 	public void NestedObjectPropertyCreationUpdatesTheOriginalDataModelList()
 	{
 		var engine = CreateEngine();
-		var nested = DataModelConverter.CreateAsObject();
-		var list = DataModelConverter.CreateAsArray();
+		var nested = new DataModelList();
+		nested.SetMetaTypeAsObject();
+		var list = new DataModelList();
+		list.SetMetaTypeAsArray();
 		list.Add(nested);
 		engine.JintEngine.SetValue(name: "items", EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, list));
 
@@ -267,10 +275,12 @@ public class EcmaScriptConversionTest
 	public void NestedArraySupportsReadsAndWrites()
 	{
 		var engine = CreateEngine();
-		var nested = DataModelConverter.CreateAsArray();
+		var nested = new DataModelList();
+		nested.SetMetaTypeAsArray();
 		nested.Add("first");
 		nested.Add("second");
-		var list = DataModelConverter.CreateAsArray();
+		var list = new DataModelList();
+		list.SetMetaTypeAsArray();
 		list.Add(nested);
 		engine.JintEngine.SetValue(name: "matrix", EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, list));
 
@@ -286,7 +296,8 @@ public class EcmaScriptConversionTest
 	public void WrapperExposesPropertiesAddedToTheBackingObjectAfterCreation()
 	{
 		var engine = CreateEngine();
-		var list = DataModelConverter.CreateAsObject();
+		var list = new DataModelList();
+		list.SetMetaTypeAsObject();
 		var wrapper = EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, list);
 		engine.JintEngine.SetValue(name: "model", wrapper);
 
@@ -299,7 +310,8 @@ public class EcmaScriptConversionTest
 	public void ObjectWrapperKeepsPropertyNamesCaseSensitive()
 	{
 		var engine = CreateEngine();
-		var list = DataModelConverter.CreateAsObject();
+		var list = new DataModelList();
+		list.SetMetaTypeAsObject();
 		list["Name"] = "upper";
 		list["name"] = "lower";
 		engine.JintEngine.SetValue(name: "model", EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, list));
@@ -317,9 +329,11 @@ public class EcmaScriptConversionTest
 	public void DataModelWrappersRoundTripWithoutLosingIdentity()
 	{
 		var engine = CreateEngine();
-		var obj = DataModelConverter.CreateAsObject();
+		var obj = new DataModelList();
+		obj.SetMetaTypeAsObject();
 		obj["value"] = 1;
-		var array = DataModelConverter.CreateAsArray();
+		var array = new DataModelList();
+		array.SetMetaTypeAsArray();
 		array.Add(2);
 		var jsObject = EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, obj);
 		var jsArray = EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, array);
@@ -357,14 +371,15 @@ public class EcmaScriptConversionTest
 		var list = Convert(engine.JintEngine.Evaluate("({ present: undefined })")).AsList();
 
 		Assert.IsTrue(list.ContainsKey(key: "present", caseInsensitive: false));
-		Assert.IsTrue(list["present"].IsUndefined());
+		Assert.IsTrue(list["present"].IsUndefined);
 	}
 
 	[TestMethod]
 	public void ReadOnlyObjectWrapperAllowsReadsAndRejectsWrites()
 	{
 		var engine = CreateEngine();
-		var source = DataModelConverter.CreateAsObject();
+		var source = new DataModelList();
+		source.SetMetaTypeAsObject();
 		source["value"] = "unchanged";
 		var list = source.CloneAsReadOnly();
 		var wrapper = EcmaScriptHelper.DataModelValueToJsValue(engine.JintEngine, list);
