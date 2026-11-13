@@ -25,7 +25,11 @@ internal class EcmaScriptObject(JsValue jsValue) : IObject
 
 #region Interface IObject
 
-	public object? ToObject() => JsValue.ToObject();
+	/// <summary>
+	///     Converts the value as the data model does, not with <see cref="JsValue.ToObject" />: that one returns the .NET
+	///     wrapper of a data model array (a list of <see cref="JsValue" />), which <see cref="DataModelValue" /> cannot read.
+	/// </summary>
+	public object? ToObject() => EcmaScriptHelper.JsValueToDataModelValue(JsValue).ToObject();
 
 #endregion
 }
