@@ -12,7 +12,7 @@ Xtate.DataModel.EcmaScript is the Jint-backed ECMAScript data-model extension fo
 | `test/Xtate.DataModel.EcmaScript.Test/Xtate.DataModel.EcmaScript.Test.csproj` | MSTest behavior and integration tests |
 | `Xtate.DataModel.EcmaScript.sln` | Repository solution |
 
-The library targets `net11.0`, `net10.0`, `net9.0`, `net8.0`, `netstandard2.0`, and `net462`. Tests target the modern frameworks plus `net462` unless `SkipNetFrameworkTests=true`.
+The library targets `net11.0`, `net10.0`, `netstandard2.0`, and `net472`. Tests target the modern frameworks plus `net472` unless `SkipNetFrameworkTests=true`.
 
 ## Architecture
 
@@ -53,7 +53,7 @@ For a focused modern target:
 dotnet test test/Xtate.DataModel.EcmaScript.Test/Xtate.DataModel.EcmaScript.Test.csproj -f net10.0
 ```
 
-Use `-p:SkipNetFrameworkTests=true` if the local environment cannot run `net462`. Validate both modern and legacy targets when changing Jint adapters, polyfills, or framework-dependent APIs.
+Use `-p:SkipNetFrameworkTests=true` if the local environment cannot run `net472`. Validate both modern and legacy targets when changing Jint adapters, polyfills, or framework-dependent APIs.
 
 ## Change checklist
 
