@@ -36,7 +36,31 @@ public class EcmaScriptEngine
 		var global = JintEngine.Global;
 
 		global.DefineOwnProperty(In, new PropertyDescriptor(JsValue.FromObject(JintEngine, new Func<string, bool>(InState)), writable: false, enumerable: false, configurable: false));
+
+#if NETFRAMEWORK
+		RemoveFloat16(JintEngine);
+#endif
 	}
+
+#if NETFRAMEWORK
+
+	/// <summary>
+	///     Float16 is not supported on .NET Framework: Jint has no <c>System.Half</c> there, and its Float16 members throw a CLR
+	///     <see cref="NotImplementedException" /> that bypasses <c>error.execution</c> and destroys the state machine.
+	///     The members are removed, so scripts can feature-detect them and misuse raises a regular JavaScript error.
+	/// </summary>
+	private static void RemoveFloat16(Engine engine)
+	{
+		var global = engine.Global;
+
+		global.RemoveOwnProperty(@"Float16Array");
+		global.Get(@"Math").AsObject().RemoveOwnProperty(@"f16round");
+
+		var dataViewPrototype = global.Get(@"DataView").AsObject().Get(@"prototype").AsObject();
+		dataViewPrototype.RemoveOwnProperty(@"getFloat16");
+		dataViewPrototype.RemoveOwnProperty(@"setFloat16");
+	}
+#endif
 
 	internal Engine JintEngine { get; }
 
