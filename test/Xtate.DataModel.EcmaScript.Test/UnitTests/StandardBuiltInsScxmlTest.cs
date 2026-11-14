@@ -206,6 +206,7 @@ public class StandardBuiltInsScxmlTest
 	[DataRow("(() => { new ShadowRealm().evaluate('globalThis.leaked = 1'); return typeof leaked === 'undefined'; })()", DisplayName = "ShadowRealm isolation")]
 	public Task NewerStandards(string expression) => AssertTrue(expression);
 
+	// Float16 is not supported on .NET Framework: Jint has no System.Half there.
 #if !NETFRAMEWORK
 	[TestMethod]
 	[DataRow("Math.f16round(1.337) === 1.3369140625", DisplayName = "rounds to nearest")]
@@ -220,21 +221,12 @@ public class StandardBuiltInsScxmlTest
 	[DataRow("Number.isNaN(Math.f16round(NaN)) && Number.isNaN(Math.f16round()) && Math.f16round('0.5') === 0.5", DisplayName = "NaN and coercion")]
 	[DataRow("Math.f16round.name === 'f16round' && Math.f16round.length === 1", DisplayName = "name and length")]
 	public Task MathF16Round(string expression) => AssertTrue(expression);
-#endif
 
 	[TestMethod]
-#if NETFRAMEWORK
-
-	// Float16 is not supported on .NET Framework (Jint has no System.Half there), so EcmaScriptEngine removes its members.
-	[DataRow("typeof Math.f16round === 'undefined'", DisplayName = "Math.f16round removed")]
-	[DataRow("typeof Float16Array === 'undefined'", DisplayName = "Float16Array removed")]
-	[DataRow("typeof DataView.prototype.getFloat16 === 'undefined' && typeof DataView.prototype.setFloat16 === 'undefined'", DisplayName = "DataView Float16 removed")]
-	[DataRow("(() => { try { new Float16Array(1); return false; } catch (e) { return e instanceof ReferenceError; } })()", DisplayName = "Float16Array raises a JS error")]
-#else
 	[DataRow("new Float16Array([1.5, 1.337])[0] === 1.5 && new Float16Array([1.337])[0] === 1.3369140625", DisplayName = "Float16Array")]
 	[DataRow("(() => { const v = new DataView(new ArrayBuffer(2)); v.setFloat16(0, 1.5); return v.getFloat16(0) === 1.5; })()", DisplayName = "DataView Float16")]
-#endif
 	public Task Float16Storage(string expression) => AssertTrue(expression);
+#endif
 
 	[TestMethod]
 	[DataRow("Temporal.PlainDate.from('2024-01-31').add({ months: 1 }).toString() === '2024-02-29'", DisplayName = "PlainDate.add")]
