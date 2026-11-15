@@ -24,6 +24,7 @@ using Xtate.Class;
 using Xtate.DataModel.EcmaScript.DependencyInjection;
 using Xtate.Interpreter;
 using Xtate.Interpreter.DependencyInjection;
+using Xtate.Interpreter.Services;
 using Xtate.IoC;
 using Xtate.Logging;
 using Xtate.Logging.Provider;
@@ -42,7 +43,7 @@ public class ExecutableTest
 
 	private Mock<IEventReader> _eventQueueReader = null!;
 
-	private Mock<ILogProvider<IEventController>> _logWriterE = null!;
+	private Mock<ILogProvider<EventController>> _logWriterE = null!;
 
 	private Mock<ILogProvider<IStateMachineInterpreter>> _logWriterI = null!;
 
@@ -78,7 +79,7 @@ public class ExecutableTest
 	{
 		_logWriterL = new Mock<ILogProvider<ILogController>>();
 		_logWriterI = new Mock<ILogProvider<IStateMachineInterpreter>>();
-		_logWriterE = new Mock<ILogProvider<IEventController>>();
+		_logWriterE = new Mock<ILogProvider<EventController>>();
 
 		_customAction = new Mock<IAction>();
 		_customAction.Setup(x => x.Execute()).Callback(() => _logWriterL.Object.Write(Level.Info, eventId: 0, message: "Custom"));
