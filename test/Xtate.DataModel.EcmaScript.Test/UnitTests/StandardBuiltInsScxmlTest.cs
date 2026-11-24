@@ -1,17 +1,17 @@
 ﻿// Copyright © 2019-2026 Sergii Artemenko
-//
+// 
 // This file is part of the Xtate project. <https://xtate.net/>
-//
+// 
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU Affero General Public License as published
 // by the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-//
+// 
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU Affero General Public License for more details.
-//
+// 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
@@ -25,7 +25,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Xtate.Class;
 using Xtate.DataModel.EcmaScript.DependencyInjection;
-using Xtate.DataTypes;
 using Xtate.Interpreter;
 using Xtate.Interpreter.DependencyInjection;
 using Xtate.IoC;
@@ -187,7 +186,9 @@ public class StandardBuiltInsScxmlTest
 
 	[TestMethod]
 	[DataRow("[1, 2, 3].values().filter(x => x > 1).map(x => x * 2).toArray().join() === '4,6'", DisplayName = "iterator helpers")]
-	[DataRow("[...Iterator.from({ i: 0, next() { return this.i < 3 ? { value: this.i++, done: false } : { done: true, value: undefined }; } }).take(2)].join() === '0,1'", DisplayName = "Iterator.from/take")]
+	[DataRow(
+		"[...Iterator.from({ i: 0, next() { return this.i < 3 ? { value: this.i++, done: false } : { done: true, value: undefined }; } }).take(2)].join() === '0,1'",
+		DisplayName = "Iterator.from/take")]
 	[DataRow("[...new Set([1, 2]).union(new Set([3]))].join() === '1,2,3' && [...new Set([1, 2]).intersection(new Set([2, 3]))].join() === '2'", DisplayName = "Set union/intersection")]
 	[DataRow("[...new Set([1, 2]).difference(new Set([2]))].join() === '1' && new Set([1]).isSubsetOf(new Set([1, 2]))", DisplayName = "Set difference/isSubsetOf")]
 	[DataRow("Uint8Array.fromBase64('aGk=').join() === '104,105' && new Uint8Array([104, 105]).toBase64() === 'aGk='", DisplayName = "Uint8Array base64")]
@@ -200,33 +201,13 @@ public class StandardBuiltInsScxmlTest
 	[DataRow("typeof Promise.withResolvers().resolve === 'function' && typeof Promise.try(() => 1).then === 'function'", DisplayName = "Promise.withResolvers/try")]
 	[DataRow("JSON.stringify({ big: JSON.rawJSON('12345678901234567890') }) === '{\"big\":12345678901234567890}'", DisplayName = "JSON.rawJSON")]
 	[DataRow("!'a\\uD800'.isWellFormed() && 'a\\uD800'.toWellFormed() === 'a\\uFFFD'", DisplayName = "String isWellFormed/toWellFormed")]
-	[DataRow("(() => { const b = new ArrayBuffer(1, { maxByteLength: 4 }); b.resize(4); return b.byteLength === 4 && b.transfer(2).byteLength === 2 && b.detached; })()", DisplayName = "resizable/transferable ArrayBuffer")]
+	[DataRow(
+		"(() => { const b = new ArrayBuffer(1, { maxByteLength: 4 }); b.resize(4); return b.byteLength === 4 && b.transfer(2).byteLength === 2 && b.detached; })()",
+		DisplayName = "resizable/transferable ArrayBuffer")]
 	[DataRow("Promise.any.length === 1 && new AggregateError([new Error('e')]).errors.length === 1", DisplayName = "Promise.any/AggregateError")]
 	[DataRow("new ShadowRealm().evaluate('1 + 2') === 3", DisplayName = "ShadowRealm.evaluate")]
 	[DataRow("(() => { new ShadowRealm().evaluate('globalThis.leaked = 1'); return typeof leaked === 'undefined'; })()", DisplayName = "ShadowRealm isolation")]
 	public Task NewerStandards(string expression) => AssertTrue(expression);
-
-	// Float16 is not supported on .NET Framework: Jint has no System.Half there.
-#if !NETFRAMEWORK
-	[TestMethod]
-	[DataRow("Math.f16round(1.337) === 1.3369140625", DisplayName = "rounds to nearest")]
-	[DataRow("Math.f16round(65504) === 65504 && Math.f16round(65519.99) === 65504", DisplayName = "largest finite")]
-	[DataRow("Math.f16round(65520) === Infinity && Math.f16round(-1e6) === -Infinity", DisplayName = "overflow")]
-	[DataRow("Math.f16round(2 ** -14) === 2 ** -14 && Math.f16round(2 ** -24) === 2 ** -24", DisplayName = "smallest normal and subnormal")]
-	[DataRow("Math.f16round(3 * 2 ** -26) === 2 ** -24 && Math.f16round(2 ** -25) === 0 && Math.f16round(1e-8) === 0", DisplayName = "subnormal rounding and underflow")]
-	[DataRow("Math.f16round(1 + 2 ** -11) === 1 && Math.f16round(1 + 3 * 2 ** -11) === 1 + 2 ** -9", DisplayName = "ties to even")]
-	[DataRow("Math.f16round(1 + 2 ** -11 + 2 ** -13) === 1 + 2 ** -10", DisplayName = "above tie rounds up")]
-	[DataRow("Math.f16round(2047.75 * 2 ** -10 * 2) === 4", DisplayName = "rounding carries into next exponent")]
-	[DataRow("Object.is(Math.f16round(-0), -0) && Object.is(Math.f16round(-1e-8), -0)", DisplayName = "negative zero")]
-	[DataRow("Number.isNaN(Math.f16round(NaN)) && Number.isNaN(Math.f16round()) && Math.f16round('0.5') === 0.5", DisplayName = "NaN and coercion")]
-	[DataRow("Math.f16round.name === 'f16round' && Math.f16round.length === 1", DisplayName = "name and length")]
-	public Task MathF16Round(string expression) => AssertTrue(expression);
-
-	[TestMethod]
-	[DataRow("new Float16Array([1.5, 1.337])[0] === 1.5 && new Float16Array([1.337])[0] === 1.3369140625", DisplayName = "Float16Array")]
-	[DataRow("(() => { const v = new DataView(new ArrayBuffer(2)); v.setFloat16(0, 1.5); return v.getFloat16(0) === 1.5; })()", DisplayName = "DataView Float16")]
-	public Task Float16Storage(string expression) => AssertTrue(expression);
-#endif
 
 	[TestMethod]
 	[DataRow("Temporal.PlainDate.from('2024-01-31').add({ months: 1 }).toString() === '2024-02-29'", DisplayName = "PlainDate.add")]
@@ -236,7 +217,8 @@ public class StandardBuiltInsScxmlTest
 	[DataRow("Temporal.Duration.from({ hours: 1, minutes: 90 }).round({ largestUnit: 'hour' }).toString() === 'PT2H30M'", DisplayName = "Duration.round")]
 	[DataRow("Temporal.Duration.from('PT1H30M').total('minute') === 90", DisplayName = "Duration.total")]
 	[DataRow("Temporal.Instant.from('2020-01-01T00:00:00Z').add({ hours: 25 }).toString() === '2020-01-02T01:00:00Z'", DisplayName = "Instant.add")]
-	[DataRow("Temporal.ZonedDateTime.from('2024-03-10T01:30-05:00[America/New_York]').add({ hours: 1 }).toString() === '2024-03-10T03:30:00-04:00[America/New_York]'", DisplayName = "ZonedDateTime DST")]
+	[DataRow(
+		"Temporal.ZonedDateTime.from('2024-03-10T01:30-05:00[America/New_York]').add({ hours: 1 }).toString() === '2024-03-10T03:30:00-04:00[America/New_York]'", DisplayName = "ZonedDateTime DST")]
 	[DataRow("typeof Temporal.Now.instant().epochMilliseconds === 'number'", DisplayName = "Temporal.Now")]
 	public Task TemporalApi(string expression) => AssertTrue(expression);
 
@@ -395,4 +377,26 @@ public class StandardBuiltInsScxmlTest
 
 	#endregion
 	}
+
+	// Float16 is not supported on .NET Framework: Jint has no System.Half there.
+#if !NETFRAMEWORK
+	[TestMethod]
+	[DataRow("Math.f16round(1.337) === 1.3369140625", DisplayName = "rounds to nearest")]
+	[DataRow("Math.f16round(65504) === 65504 && Math.f16round(65519.99) === 65504", DisplayName = "largest finite")]
+	[DataRow("Math.f16round(65520) === Infinity && Math.f16round(-1e6) === -Infinity", DisplayName = "overflow")]
+	[DataRow("Math.f16round(2 ** -14) === 2 ** -14 && Math.f16round(2 ** -24) === 2 ** -24", DisplayName = "smallest normal and subnormal")]
+	[DataRow("Math.f16round(3 * 2 ** -26) === 2 ** -24 && Math.f16round(2 ** -25) === 0 && Math.f16round(1e-8) === 0", DisplayName = "subnormal rounding and underflow")]
+	[DataRow("Math.f16round(1 + 2 ** -11) === 1 && Math.f16round(1 + 3 * 2 ** -11) === 1 + 2 ** -9", DisplayName = "ties to even")]
+	[DataRow("Math.f16round(1 + 2 ** -11 + 2 ** -13) === 1 + 2 ** -10", DisplayName = "above tie rounds up")]
+	[DataRow("Math.f16round(2047.75 * 2 ** -10 * 2) === 4", DisplayName = "rounding carries into next exponent")]
+	[DataRow("Object.is(Math.f16round(-0), -0) && Object.is(Math.f16round(-1e-8), -0)", DisplayName = "negative zero")]
+	[DataRow("Number.isNaN(Math.f16round(NaN)) && Number.isNaN(Math.f16round()) && Math.f16round('0.5') === 0.5", DisplayName = "NaN and coercion")]
+	[DataRow("Math.f16round.name === 'f16round' && Math.f16round.length === 1", DisplayName = "name and length")]
+	public Task MathF16Round(string expression) => AssertTrue(expression);
+
+	[TestMethod]
+	[DataRow("new Float16Array([1.5, 1.337])[0] === 1.5 && new Float16Array([1.337])[0] === 1.3369140625", DisplayName = "Float16Array")]
+	[DataRow("(() => { const v = new DataView(new ArrayBuffer(2)); v.setFloat16(0, 1.5); return v.getFloat16(0) === 1.5; })()", DisplayName = "DataView Float16")]
+	public Task Float16Storage(string expression) => AssertTrue(expression);
+#endif
 }
