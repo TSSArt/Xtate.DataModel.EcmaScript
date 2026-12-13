@@ -47,7 +47,7 @@ public class ExecutableTest
 
 	private Mock<ILogProvider<IStateMachineInterpreter>> _logWriterI = null!;
 
-	private Mock<ILogProvider<ILogController>> _logWriterL = null!;
+	private Mock<ILogProvider<LogController>> _logWriterL = null!;
 
 	//private Mock<IExternalCommunication> _externalCommunication = default!;
 
@@ -77,7 +77,7 @@ public class ExecutableTest
 	[TestInitialize]
 	public void Init()
 	{
-		_logWriterL = new Mock<ILogProvider<ILogController>>();
+		_logWriterL = new Mock<ILogProvider<LogController>>();
 		_logWriterI = new Mock<ILogProvider<IStateMachineInterpreter>>();
 		_logWriterE = new Mock<ILogProvider<EventController>>();
 
@@ -168,7 +168,7 @@ public class ExecutableTest
 
 		//_externalCommunication.Verify(a => a.TrySendEvent(It.IsAny<IOutgoingEvent>(), It.IsAny<CancellationToken>()));
 		//_eventController.Verify(a => a.Send(It.IsAny<IOutgoingEvent>()));
-		_logWriterE.Verify(l => l.Write(Level.Trace, 1, It.IsAny<string>(), It.IsAny<IEnumerable<LoggingParameter>>()));
+		_logWriterE.Verify(l => l.Write(Level.Trace, 11201, It.IsAny<string>(), It.IsAny<IEnumerable<LoggingParameter>>()));
 	}
 
 	[TestMethod]
@@ -179,7 +179,7 @@ public class ExecutableTest
 			innerXml:
 			"<state id='s1'><onentry><raise event='my'/></onentry><transition event='my' target='s2'/></state><state id='s2'><onentry><log label='Hello'/></onentry></state>");
 
-		_logWriterL.Verify(l => l.Write(Level.Info, 1, "Hello", It.IsAny<IEnumerable<LoggingParameter>>()));
+		_logWriterL.Verify(l => l.Write(Level.Info, 11301, "Hello", It.IsAny<IEnumerable<LoggingParameter>>()));
 
 		//_logWriter.Verify(l => l.Write(It.IsAny<Level>(), It.IsAny<string>(), It.IsAny<IAsyncEnumerable<LoggingParameter>>()));
 
@@ -195,7 +195,7 @@ public class ExecutableTest
 			"<state id='s1'><onentry><send event='my' target='_internal'/></onentry><transition event='my' target='s2'/></state><state id='s2'><onentry><log label='Hello'/></onentry></state>");
 
 		//_logger.Verify(l => l.ExecuteLog(It.IsAny<ILoggerContext>(), LogLevel.Info, "Hello", default, default, default), Times.Once);
-		_logWriterL.Verify(l => l.Write(Level.Info, 1, "Hello", It.IsAny<IEnumerable<LoggingParameter>>()));
+		_logWriterL.Verify(l => l.Write(Level.Info, 11301, "Hello", It.IsAny<IEnumerable<LoggingParameter>>()));
 	}
 
 	[TestMethod]
@@ -207,7 +207,7 @@ public class ExecutableTest
 			"<state id='s1'><onentry><raise event='my.suffix'/></onentry><transition event='my' target='s2'/></state><state id='s2'><onentry><log label='Hello'/></onentry></state>");
 
 		//_logger.Verify(l => l.ExecuteLog(It.IsAny<ILoggerContext>(), LogLevel.Info, "Hello", default, default, default), Times.Once);
-		_logWriterL.Verify(l => l.Write(Level.Info, 1, "Hello", It.IsAny<IEnumerable<LoggingParameter>>()));
+		_logWriterL.Verify(l => l.Write(Level.Info, 11301, "Hello", It.IsAny<IEnumerable<LoggingParameter>>()));
 	}
 
 	[TestMethod]
@@ -219,7 +219,7 @@ public class ExecutableTest
 			"<state id='s1'><onentry><raise event='my.suffix'/></onentry><transition event='my.*' target='s2'/></state><state id='s2'><onentry><log label='Hello'/></onentry></state>");
 
 		//_logger.Verify(l => l.ExecuteLog(It.IsAny<ILoggerContext>(), LogLevel.Info, "Hello", default, default, default), Times.Once);
-		_logWriterL.Verify(l => l.Write(Level.Info, 1, "Hello", It.IsAny<IEnumerable<LoggingParameter>>()));
+		_logWriterL.Verify(l => l.Write(Level.Info, 11301, "Hello", It.IsAny<IEnumerable<LoggingParameter>>()));
 	}
 
 	[TestMethod]

@@ -28,6 +28,7 @@ using Xtate.DataModel.EcmaScript.Services;
 using Xtate.DataTypes;
 using Xtate.Interpreter;
 using Xtate.Interpreter.DependencyInjection;
+using Xtate.Interpreter.Services;
 using Xtate.IoC;
 using Xtate.Logging;
 using Xtate.Logging.DependencyInjection;
@@ -45,7 +46,7 @@ public class DataModelTest
 
 	private Mock<ILogProvider<IStateMachineInterpreter>> _logWriterI = null!;
 
-	private Mock<ILogProvider<ILogController>> _logWriterL = null!;
+	private Mock<ILogProvider<LogController>> _logWriterL = null!;
 
 	private static async ValueTask<IStateMachine> GetStateMachine(string scxml)
 	{
@@ -114,7 +115,7 @@ public class DataModelTest
 	{
 		var channel = Channel.CreateUnbounded<IIncomingEvent>();
 		channel.Writer.Complete();
-		_logWriterL = new Mock<ILogProvider<ILogController>>();
+		_logWriterL = new Mock<ILogProvider<LogController>>();
 		_logWriterL.Setup(x => x.IsEnabled(It.IsAny<Level>())).Returns(true);
 		_logWriterI = new Mock<ILogProvider<IStateMachineInterpreter>>();
 		_logWriterI.Setup(x => x.IsEnabled(It.IsAny<Level>())).Returns(true);

@@ -70,6 +70,10 @@ dotnet test Xtate.DataModel.EcmaScript.sln
 | `.github/workflows` | Security analysis and publishing workflows |
 | `.agents` | Repository guide for maintainers and coding agents |
 
+## Event ids
+
+The log records of this project use the event ids 31000–31999. The project writes no records of its own yet.
+
 ## Contributing
 
 Contributions are welcome. Read the [repository guide](.agents/AGENTS.md), follow `.editorconfig`, and add focused tests for expression, conversion, or execution behavior changes.

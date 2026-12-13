@@ -39,7 +39,6 @@ namespace Xtate.DataModel.EcmaScript.Test.UnitTests;
 public class EvaluatorLoggerSourceTest
 {
 	[TestMethod]
-	[Ignore("DefaultInlineContentEvaluator: declares Deferred<ILogger<IInlineContent>>, so the warning about content that cannot be parsed has the interface as its source instead of the declaring class.")]
 	public async Task InlineContentParseWarningHasDeclaringClassAsSource()
 	{
 		var records = await Run("""
@@ -55,7 +54,6 @@ public class EvaluatorLoggerSourceTest
 	}
 
 	[TestMethod]
-	[Ignore("DefaultContentBodyEvaluator: declares Deferred<ILogger<IContentBody>>, so the warning about content that cannot be parsed has the interface as its source instead of the declaring class.")]
 	public async Task ContentBodyParseWarningHasDeclaringClassAsSource()
 	{
 		var records = await Run("""
