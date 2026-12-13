@@ -29,6 +29,7 @@ using Xtate.Interpreter.DependencyInjection;
 using Xtate.Interpreter.Services;
 using Xtate.IoC;
 using Xtate.Logging.DependencyInjection;
+using Xtate.Logging;
 using Xtate.Persistence;
 using Xtate.Persistence.Services;
 using Xtate.StateMachine;
@@ -72,6 +73,7 @@ public class ExternalScriptErrorTest
 
 								   var getter = new PersistedInterpreterModelGetter
 												{
+													Logger = Mock.Of<ILogger<PersistedInterpreterModelGetter>>(),
 													StateMachineSessionId = Mock.Of<IStateMachineSessionId>(),
 													StateMachineLocation = null, StateMachineArguments = null, StateMachineHostData = null, StateMachineInheritedInvokeData = null,
 													InterpreterModelBuilder = await container.GetRequiredService<InterpreterModelBuilder>(),
