@@ -35,14 +35,14 @@ namespace Xtate.DataModel.EcmaScript.Test.UnitTests;
 public class ScriptDestroyTest
 {
 	private const string Scxml = """
-							   <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="start">
-							     <state id="start">
-							       <onentry><script>while (!In('release')) { }</script></onentry>
-							       <transition target="done"/>
-							     </state>
-							     <final id="done"/>
-							   </scxml>
-							   """;
+								 <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="start">
+								   <state id="start">
+								     <onentry><script>while (!In('release')) { }</script></onentry>
+								     <transition target="done"/>
+								   </state>
+								   <final id="done"/>
+								 </scxml>
+								 """;
 
 	[TestMethod]
 	public Task DestroyInterruptsRunningScript() => RunAndDestroy(destroyBeforeRun: false);
@@ -76,7 +76,7 @@ public class ScriptDestroyTest
 
 		await Assert.ThrowsExactlyAsync<StateMachineDestroyedException>(async () => await interpreter.Run());
 
-		Assert.AreEqual(expected: "cancelled,second", string.Join(",", calls));
+		Assert.AreEqual(expected: "cancelled,second", string.Join(separator: ",", calls));
 	}
 
 	[TestMethod]
@@ -109,7 +109,7 @@ public class ScriptDestroyTest
 
 		await interpreter.Run();
 
-		Assert.AreEqual(expected: "first,last", string.Join(",", calls));
+		Assert.AreEqual(expected: "first,last", string.Join(separator: ",", calls));
 	}
 
 	private static async Task<Container> CreateContainer(string scxml, IInStateController inStateController)
@@ -118,14 +118,13 @@ public class ScriptDestroyTest
 		new ScxmlStringStateMachine(scxml).AddServices(services);
 		var stateMachine = await services.BuildProvider().GetRequiredService<IStateMachine>();
 
-		return Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(
-			s =>
-			{
-				s.AddModule<LoggingModule>();
-				s.AddConstant(stateMachine);
-				s.AddConstant(Mock.Of<IEventReader>());
-				s.AddConstant(inStateController);
-			});
+		return Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(s =>
+																								 {
+																									 s.AddModule<LoggingModule>();
+																									 s.AddConstant(stateMachine);
+																									 s.AddConstant(Mock.Of<IEventReader>());
+																									 s.AddConstant(inStateController);
+																								 });
 	}
 
 	private static async Task RunAndDestroy(bool destroyBeforeRun)
@@ -137,36 +136,27 @@ public class ScriptDestroyTest
 
 		if (destroyBeforeRun)
 		{
-			interpreter.TriggerDestroySignal();
+			Destroy();
 		}
 
 		var run = Task.Run(async () => await interpreter.Run());
 
-		try
+		if (!destroyBeforeRun)
 		{
-			if (!destroyBeforeRun)
-			{
-				Assert.IsTrue(script.Started.Wait(TimeSpan.FromSeconds(30)), "The script did not start.");
+			// A run that fails before its script starts is reported below.
+			await Task.WhenAny(script.Started, run);
 
-				interpreter.TriggerDestroySignal();
-			}
-
-			// The wait handle tells that the run has ended, however it ended: Task.Wait would throw the exception of a destroyed run.
-			var ended = await Task.Run(() => ((IAsyncResult)run).AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(5)));
-
-			Assert.IsTrue(ended, "The script was still running 5 seconds after the destroy signal.");
-
-			await Assert.ThrowsAsync<StateMachineDestroyedException>(async () => await run);
+			Destroy();
 		}
-		finally
-		{
-			script.Release();
 
-			try
-			{
-				await run;
-			}
-			catch (StateMachineDestroyedException) { }
+		await Assert.ThrowsAsync<StateMachineDestroyedException>(async () => await run);
+
+		Assert.IsFalse(script.Overran, message: "The script went on after the destroy signal.");
+
+		void Destroy()
+		{
+			interpreter.TriggerDestroySignal();
+			script.ExpectStop();
 		}
 	}
 
@@ -179,23 +169,40 @@ public class ScriptDestroyTest
 	#endregion
 	}
 
+	/// <summary>
+	///     Keeps the script in its loop. A script that still runs long after the destroy signal is let out, so the test ends
+	///     without a time limit, which a busy machine would exceed.
+	/// </summary>
 	private sealed class LoopingScript : IInStateController
 	{
-		private volatile bool _released;
+		private const int CallsAfterDestroy = 100_000;
 
-		public ManualResetEventSlim Started { get; } = new();
+		private readonly TaskCompletionSource<bool> _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		private int _calls;
+
+		private volatile bool _stopExpected;
+
+		public Task Started => _started.Task;
+
+		public bool Overran { get; private set; }
 
 	#region Interface IInStateController
 
 		public bool InState(IIdentifier id)
 		{
-			Started.Set();
+			_started.TrySetResult(true);
 
-			return _released;
+			if (_stopExpected && ++_calls > CallsAfterDestroy)
+			{
+				Overran = true;
+			}
+
+			return Overran;
 		}
 
 	#endregion
 
-		public void Release() => _released = true;
+		public void ExpectStop() => _stopExpected = true;
 	}
 }
