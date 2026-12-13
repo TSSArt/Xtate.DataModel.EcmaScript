@@ -26,8 +26,11 @@ using Xtate.Class;
 using Xtate.DataModel.EcmaScript.DependencyInjection;
 using Xtate.Interpreter;
 using Xtate.Interpreter.DependencyInjection;
+using Xtate.Interpreter.Services;
 using Xtate.IoC;
 using Xtate.Logging.DependencyInjection;
+using Xtate.Persistence;
+using Xtate.Persistence.Services;
 using Xtate.StateMachine;
 using Xtate.StateMachine.Validator;
 using Xtate.StateMachine.Validator.Services;
@@ -54,6 +57,29 @@ public class ExternalScriptErrorTest
 		await WithScriptFolder(async folder =>
 							   {
 								   var exception = await RunAndCatch(Machine(ScriptElement(folder, "missing.js"), "<transition target='nowhere'/>"), collectErrors: true);
+
+								   Assert.IsTrue(Flatten(exception).Any(e => e is IOException), exception.ToString());
+							   });
+	}
+
+	[TestMethod]
+	public async Task MissingScriptFileIsNotHiddenByValidationErrorsInAPersistedMachine()
+	{
+		await WithScriptFolder(async folder =>
+							   {
+								   var scxml = Machine(ScriptElement(folder, "missing.js"), "<transition target='nowhere'/>");
+								   await using var container = await CreateContainer(scxml, collectErrors: true);
+
+								   var getter = new PersistedInterpreterModelGetter
+												{
+													StateMachineSessionId = Mock.Of<IStateMachineSessionId>(),
+													StateMachineLocation = null, StateMachineArguments = null, StateMachineHostData = null, StateMachineInheritedInvokeData = null,
+													InterpreterModelBuilder = await container.GetRequiredService<InterpreterModelBuilder>(),
+													ErrorProcessor = await container.GetRequiredService<IErrorProcessor>(),
+													TransactionalStorage = Mock.Of<ITransactionalStorage>()
+												};
+
+								   var exception = await Assert.ThrowsExactlyAsync<StateMachineValidationException>(async () => await getter.GetInterpreterModel());
 
 								   Assert.IsTrue(Flatten(exception).Any(e => e is IOException), exception.ToString());
 							   });
@@ -126,11 +152,20 @@ public class ExternalScriptErrorTest
 
 	private static async Task Run(string scxml, bool collectErrors)
 	{
+		await using var container = await CreateContainer(scxml, collectErrors);
+
+		var interpreter = await container.GetRequiredService<IStateMachineInterpreter>();
+
+		await interpreter.Run();
+	}
+
+	private static async Task<Container> CreateContainer(string scxml, bool collectErrors)
+	{
 		var services = new ServiceCollection();
 		new ScxmlStringStateMachine(scxml).AddServices(services);
 		var stateMachine = await services.BuildProvider().GetRequiredService<IStateMachine>();
 
-		await using var container = Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(
+		return Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(
 			s =>
 			{
 				s.AddModule<LoggingModule>();
@@ -141,9 +176,5 @@ public class ExternalScriptErrorTest
 					s.AddSharedImplementationSync<DetailedErrorProcessor>(SharedWithin.Container).For<IErrorProcessor>();
 				}
 			});
-
-		var interpreter = await container.GetRequiredService<IStateMachineInterpreter>();
-
-		await interpreter.Run();
 	}
 }

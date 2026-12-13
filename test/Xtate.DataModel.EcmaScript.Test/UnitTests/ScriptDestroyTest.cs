@@ -16,6 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System;
+using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -47,26 +48,91 @@ public class ScriptDestroyTest
 	public Task DestroyInterruptsRunningScript() => RunAndDestroy(destroyBeforeRun: false);
 
 	[TestMethod]
-	[Ignore("EcmaScriptEngine.RunScript: a script that starts after the destroy signal runs without the destroy token, as an exit handler has to, so a looping script that starts before the interpreter acts on the signal is never stopped.")]
 	public Task DestroyBeforeTheScriptStartsStopsTheScript() => RunAndDestroy(destroyBeforeRun: true);
 
-	private static async Task RunAndDestroy(bool destroyBeforeRun)
+	[TestMethod]
+	public async Task UnrelatedCancellationInAnExitHandlerDoesNotSkipTheOtherHandlers()
 	{
-		var script = new LoopingScript();
+		const string scxml = """
+							 <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="start">
+							   <state id="start">
+							     <onexit><script>In('cancelled')</script></onexit>
+							     <onexit><script>In('second')</script></onexit>
+							   </state>
+							 </scxml>
+							 """;
 
+		var calls = new ConcurrentQueue<string>();
+		await using var container = await CreateContainer(
+			scxml, new InStateCallback(id =>
+									   {
+										   calls.Enqueue(id);
+
+										   return id == "cancelled" ? throw new OperationCanceledException("another operation") : true;
+									   }));
+
+		var interpreter = await container.GetRequiredService<IStateMachineInterpreter>();
+		interpreter.TriggerDestroySignal();
+
+		await Assert.ThrowsExactlyAsync<StateMachineDestroyedException>(async () => await interpreter.Run());
+
+		Assert.AreEqual(expected: "cancelled,second", string.Join(",", calls));
+	}
+
+	[TestMethod]
+	public async Task DestroyDuringTheExitHandlerOfANormalEndLetsTheHandlerFinish()
+	{
+		const string scxml = """
+							 <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="done">
+							   <final id="done">
+							     <onexit><script>In('first'); for (var i = 0; i != 10000; i++) { } In('last')</script></onexit>
+							   </final>
+							 </scxml>
+							 """;
+
+		var calls = new ConcurrentQueue<string>();
+		IStateMachineInterpreter? interpreter = null;
+		await using var container = await CreateContainer(
+			scxml, new InStateCallback(id =>
+									   {
+										   calls.Enqueue(id);
+
+										   if (id == "first")
+										   {
+											   interpreter!.TriggerDestroySignal();
+										   }
+
+										   return true;
+									   }));
+
+		interpreter = await container.GetRequiredService<IStateMachineInterpreter>();
+
+		await interpreter.Run();
+
+		Assert.AreEqual(expected: "first,last", string.Join(",", calls));
+	}
+
+	private static async Task<Container> CreateContainer(string scxml, IInStateController inStateController)
+	{
 		var services = new ServiceCollection();
-		new ScxmlStringStateMachine(Scxml).AddServices(services);
+		new ScxmlStringStateMachine(scxml).AddServices(services);
 		var stateMachine = await services.BuildProvider().GetRequiredService<IStateMachine>();
 
-		await using var container = Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(
+		return Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(
 			s =>
 			{
 				s.AddModule<LoggingModule>();
 				s.AddConstant(stateMachine);
 				s.AddConstant(Mock.Of<IEventReader>());
-				s.AddConstant<IInStateController>(script);
+				s.AddConstant(inStateController);
 			});
+	}
 
+	private static async Task RunAndDestroy(bool destroyBeforeRun)
+	{
+		var script = new LoopingScript();
+
+		await using var container = await CreateContainer(Scxml, script);
 		var interpreter = await container.GetRequiredService<IStateMachineInterpreter>();
 
 		if (destroyBeforeRun)
@@ -102,6 +168,15 @@ public class ScriptDestroyTest
 			}
 			catch (StateMachineDestroyedException) { }
 		}
+	}
+
+	private sealed class InStateCallback(Func<string, bool> callback) : IInStateController
+	{
+	#region Interface IInStateController
+
+		public bool InState(IIdentifier id) => callback(id.Value);
+
+	#endregion
 	}
 
 	private sealed class LoopingScript : IInStateController
