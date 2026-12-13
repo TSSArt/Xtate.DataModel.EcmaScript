@@ -400,14 +400,14 @@ public class DataModelTest
 	{
 	#region Interface ILogController
 
-		public ValueTask Log(string? message, DataModelValue arguments)
+		public ValueTask Log(Level level, string? message, DataModelValue arguments)
 		{
 			logMethods.Info(category: "ILogController", message, arguments);
 
 			return default;
 		}
 
-		bool ILogController.IsEnabled => true;
+		bool ILogController.IsEnabled(Level level) => true;
 
 	#endregion
 
