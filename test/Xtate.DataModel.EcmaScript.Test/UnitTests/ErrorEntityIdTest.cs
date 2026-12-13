@@ -40,15 +40,16 @@ public class ErrorEntityIdTest
 	[TestMethod]
 	public async Task ErrorInScriptNamesTheEntity()
 	{
-		var message = await RunAndGetErrorMessage("""
-												  <scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="start">
-												    <state id="start">
-												      <onentry><script>missingVariable.member;</script></onentry>
-												      <transition target="done"/>
-												    </state>
-												    <final id="done"/>
-												  </scxml>
-												  """);
+		var message = await RunAndGetErrorMessage(
+			"""
+			<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript" initial="start">
+			  <state id="start">
+			    <onentry><script>missingVariable.member;</script></onentry>
+			    <transition target="done"/>
+			  </state>
+			  <final id="done"/>
+			</scxml>
+			""");
 
 		Assert.IsFalse(message.Contains("[]"), message);
 	}
@@ -61,20 +62,19 @@ public class ErrorEntityIdTest
 		new ScxmlStringStateMachine(scxml).AddServices(services);
 		var stateMachine = await services.BuildProvider().GetRequiredService<IStateMachine>();
 
-		await using var container = Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(
-			s =>
-			{
-				s.AddModule<LoggingModule>();
-				s.AddConstant(stateMachine);
-				s.AddConstant(Mock.Of<IEventReader>());
-				s.AddConstant<ILogProvider>(provider);
-			});
+		await using var container = Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(s =>
+																													  {
+																														  s.AddModule<LoggingModule>();
+																														  s.AddConstant(stateMachine);
+																														  s.AddConstant(Mock.Of<IEventReader>());
+																														  s.AddConstant<ILogProvider>(provider);
+																													  });
 
 		var interpreter = await container.GetRequiredService<IStateMachineInterpreter>();
 
 		await Assert.ThrowsAsync<StateMachineDestroyedException>(async () => await interpreter.Run());
 
-		return provider.Messages.Single(static m => m.Contains("error in entity", StringComparison.OrdinalIgnoreCase));
+		return provider.Messages.Single(static m => m.Contains(value: "error in entity", StringComparison.OrdinalIgnoreCase));
 	}
 
 	private sealed class RecordingLogProvider : ILogProvider

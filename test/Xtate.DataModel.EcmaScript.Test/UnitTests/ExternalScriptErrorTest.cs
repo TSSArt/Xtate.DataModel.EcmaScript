@@ -28,8 +28,8 @@ using Xtate.Interpreter;
 using Xtate.Interpreter.DependencyInjection;
 using Xtate.Interpreter.Services;
 using Xtate.IoC;
-using Xtate.Logging.DependencyInjection;
 using Xtate.Logging;
+using Xtate.Logging.DependencyInjection;
 using Xtate.Persistence;
 using Xtate.Persistence.Services;
 using Xtate.StateMachine;
@@ -46,7 +46,7 @@ public class ExternalScriptErrorTest
 	{
 		await WithScriptFolder(async folder =>
 							   {
-								   var exception = await RunAndCatch(Machine(ScriptElement(folder, "missing.js")));
+								   var exception = await RunAndCatch(Machine(ScriptElement(folder, name: "missing.js")));
 
 								   Assert.IsTrue(Flatten(exception).Any(e => e is IOException), exception.ToString());
 							   });
@@ -57,7 +57,7 @@ public class ExternalScriptErrorTest
 	{
 		await WithScriptFolder(async folder =>
 							   {
-								   var exception = await RunAndCatch(Machine(ScriptElement(folder, "missing.js"), "<transition target='nowhere'/>"), collectErrors: true);
+								   var exception = await RunAndCatch(Machine(ScriptElement(folder, name: "missing.js"), transition: "<transition target='nowhere'/>"), collectErrors: true);
 
 								   Assert.IsTrue(Flatten(exception).Any(e => e is IOException), exception.ToString());
 							   });
@@ -68,7 +68,7 @@ public class ExternalScriptErrorTest
 	{
 		await WithScriptFolder(async folder =>
 							   {
-								   var scxml = Machine(ScriptElement(folder, "missing.js"), "<transition target='nowhere'/>");
+								   var scxml = Machine(ScriptElement(folder, name: "missing.js"), transition: "<transition target='nowhere'/>");
 								   await using var container = await CreateContainer(scxml, collectErrors: true);
 
 								   var getter = new PersistedInterpreterModelGetter
@@ -92,9 +92,9 @@ public class ExternalScriptErrorTest
 	{
 		await WithScriptFolder(async folder =>
 							   {
-								   File.WriteAllText(Path.Combine(folder, "broken.js"), "var x = ;");
+								   File.WriteAllText(Path.Combine(folder, path2: "broken.js"), contents: "var x = ;");
 
-								   var exception = await RunAndCatch(Machine(ScriptElement(folder, "broken.js")));
+								   var exception = await RunAndCatch(Machine(ScriptElement(folder, name: "broken.js")));
 
 								   Assert.IsTrue(Flatten(exception).Any(e => e is StateMachineValidationException), exception.ToString());
 							   });
@@ -167,16 +167,17 @@ public class ExternalScriptErrorTest
 		new ScxmlStringStateMachine(scxml).AddServices(services);
 		var stateMachine = await services.BuildProvider().GetRequiredService<IStateMachine>();
 
-		return Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(
-			s =>
-			{
-				s.AddModule<LoggingModule>();
-				s.AddConstant(stateMachine);
-				s.AddConstant(Mock.Of<IEventReader>());
-				if (collectErrors)
-				{
-					s.AddSharedImplementationSync<DetailedErrorProcessor>(SharedWithin.Container).For<IErrorProcessor>();
-				}
-			});
+		return Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(s =>
+																								 {
+																									 s.AddModule<LoggingModule>();
+																									 s.AddConstant(stateMachine);
+																									 s.AddConstant(Mock.Of<IEventReader>());
+
+																									 if (collectErrors)
+																									 {
+																										 s.AddSharedImplementationSync<DetailedErrorProcessor>(SharedWithin.Container)
+																										  .For<IErrorProcessor>();
+																									 }
+																								 });
 	}
 }

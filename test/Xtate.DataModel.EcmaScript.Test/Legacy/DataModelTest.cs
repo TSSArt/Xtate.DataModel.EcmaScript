@@ -443,6 +443,7 @@ public class DataModelTest
 					logMethods.Info(source.Name, message, DataModelValue.FromObject(prms["Parameter"].Value));
 
 					break;
+
 				// The machines of these tests end with a closed queue: the interpreter's record of that is not what they check.
 				case Level.Info when source == typeof(StateMachineInterpreter):
 					break;

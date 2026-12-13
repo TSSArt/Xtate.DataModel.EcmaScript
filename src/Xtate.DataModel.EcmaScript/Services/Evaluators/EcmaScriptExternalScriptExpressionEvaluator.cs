@@ -68,7 +68,8 @@ public class EcmaScriptExternalScriptExpressionEvaluator(IExternalScriptExpressi
 
 		foreach (var parserException in program.Errors)
 		{
-			ErrorProcessorService.AddError(externalScriptExpression, Res.Format(Resources.ErrorMessage_ExternalScriptSyntaxError, address, EcmaScriptDataModelHandler.GetErrorMessage(parserException)));
+			ErrorProcessorService.AddError(
+				externalScriptExpression, Res.Format(Resources.ErrorMessage_ExternalScriptSyntaxError, address, EcmaScriptDataModelHandler.GetErrorMessage(parserException)));
 		}
 	}
 

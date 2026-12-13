@@ -41,12 +41,13 @@ public class EvaluatorLoggerSourceTest
 	[TestMethod]
 	public async Task InlineContentParseWarningHasDeclaringClassAsSource()
 	{
-		var records = await Run("""
-								<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript">
-								  <datamodel><data id="data">{not json</data></datamodel>
-								  <final id="done"/>
-								</scxml>
-								""");
+		var records = await Run(
+			"""
+			<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript">
+			  <datamodel><data id="data">{not json</data></datamodel>
+			  <final id="done"/>
+			</scxml>
+			""");
 
 		var warning = records.Single(static r => r.Level == Level.Warning);
 
@@ -56,11 +57,12 @@ public class EvaluatorLoggerSourceTest
 	[TestMethod]
 	public async Task ContentBodyParseWarningHasDeclaringClassAsSource()
 	{
-		var records = await Run("""
-								<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript">
-								  <final id="done"><donedata><content>{not json</content></donedata></final>
-								</scxml>
-								""");
+		var records = await Run(
+			"""
+			<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="ecmascript">
+			  <final id="done"><donedata><content>{not json</content></donedata></final>
+			</scxml>
+			""");
 
 		var warning = records.Single(static r => r.Level == Level.Warning);
 
@@ -75,14 +77,13 @@ public class EvaluatorLoggerSourceTest
 		new ScxmlStringStateMachine(scxml).AddServices(services);
 		var stateMachine = await services.BuildProvider().GetRequiredService<IStateMachine>();
 
-		await using var container = Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(
-			s =>
-			{
-				s.AddModule<LoggingModule>();
-				s.AddConstant(stateMachine);
-				s.AddConstant(Mock.Of<IEventReader>());
-				s.AddConstant<ILogProvider>(provider);
-			});
+		await using var container = Container.Create<EcmaScriptDataModelHandlerModule, StateMachineInterpreterModule>(s =>
+																													  {
+																														  s.AddModule<LoggingModule>();
+																														  s.AddConstant(stateMachine);
+																														  s.AddConstant(Mock.Of<IEventReader>());
+																														  s.AddConstant<ILogProvider>(provider);
+																													  });
 
 		var interpreter = await container.GetRequiredService<IStateMachineInterpreter>();
 
