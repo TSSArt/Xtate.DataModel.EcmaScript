@@ -38,7 +38,6 @@ namespace Xtate.DataModel.EcmaScript.Test.UnitTests;
 public class ErrorEntityIdTest
 {
 	[TestMethod]
-	[Ignore("ScriptNode: does not implement IDebugEntityId, so the error record of a failing <script> reads 'error in entity []' and does not say which entity failed.")]
 	public async Task ErrorInScriptNamesTheEntity()
 	{
 		var message = await RunAndGetErrorMessage("""

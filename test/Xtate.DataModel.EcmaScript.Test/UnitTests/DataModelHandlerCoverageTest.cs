@@ -156,7 +156,7 @@ public class DataModelHandlerCoverageTest
 		{
 			EcmaScriptErrorProcessorService = errorProcessor,
 			EcmaScriptForEachEvaluatorFactory = entity => new EcmaScriptForEachEvaluator(entity),
-			EcmaScriptExternalScriptExpressionEvaluatorFactory = entity => new EcmaScriptExternalScriptExpressionEvaluator(entity) { EngineFactory = null! },
+			EcmaScriptExternalScriptExpressionEvaluatorFactory = entity => new EcmaScriptExternalScriptExpressionEvaluator(entity) { EngineFactory = null!, ErrorProcessorService = null! },
 			EcmaScriptExternalDataExpressionEvaluatorFactory = entity => new EcmaScriptExternalDataExpressionEvaluator(entity) { DataConverter = null!, ResourceLoader = null! },
 			EcmaScriptValueExpressionEvaluatorFactory = (entity, program) => new EcmaScriptValueExpressionEvaluator(entity, program) { EngineFactory = null! },
 			EcmaScriptConditionExpressionEvaluatorFactory = (entity, program) => new EcmaScriptConditionExpressionEvaluator(entity, program) { EngineFactory = null! },
@@ -172,7 +172,7 @@ public class DataModelHandlerCoverageTest
 			DefaultForEachEvaluatorFactory = _ => null!,
 			DefaultAssignEvaluatorFactory = _ => null!,
 			DefaultScriptEvaluatorFactory = _ => null!,
-			DefaultCustomActionEvaluatorFactory = entity => new DefaultCustomActionEvaluator(entity),
+			DefaultCustomActionEvaluatorFactory = entity => new DefaultCustomActionEvaluator(entity) { Logger = null! },
 			DefaultContentBodyEvaluatorFactory = _ => null!,
 			DefaultInlineContentEvaluatorFactory = _ => null!,
 			DefaultExternalDataExpressionEvaluatorFactory = _ => null!,

@@ -40,6 +40,8 @@ namespace Xtate.DataModel.EcmaScript.Test.Legacy;
 [TestClass]
 public class DataModelTest
 {
+	private const string UnhandledErrorMessage = "Error event 'error.execution' is not handled by any transition. Behaviour: [DestroyStateMachine]";
+
 	private Mock<IEventReader> _eventQueueReader = null!;
 
 	private Mock<ILogMethods> _logMethods = null!;
@@ -174,6 +176,7 @@ public class DataModelTest
 		await RunStateMachineWithError(NoNameOnEntry, innerXml: "<log expr='_not_existed'/>");
 
 		_logMethods.Verify(l => l.Error("StateMachineInterpreter", "Execution error in entity [(#-1)].", It.Is<Exception>(e => e.Message == "_not_existed is not defined")));
+		_logMethods.Verify(l => l.Error("StateMachineInterpreter", UnhandledErrorMessage, It.IsAny<Exception>()));
 		_logMethods.VerifyNoOtherCalls();
 	}
 
@@ -184,6 +187,7 @@ public class DataModelTest
 
 		_logMethods.Verify(l => l.Info("ILogController", null, "MyName"));
 		_logMethods.Verify(l => l.Error("StateMachineInterpreter", "Execution error in entity [(#-1)].", It.Is<Exception>(e => e.Message == "_not_existed is not defined")));
+		_logMethods.Verify(l => l.Error("StateMachineInterpreter", UnhandledErrorMessage, It.IsAny<Exception>()));
 		_logMethods.VerifyNoOtherCalls();
 	}
 
@@ -278,6 +282,7 @@ public class DataModelTest
 		await RunStateMachineWithError(WithNameOnEntry, innerXml: "<assign location='_name' expr=\"'Hello World'\"/>");
 
 		_logMethods.Verify(l => l.Error("StateMachineInterpreter", "Execution error in entity [(#-1)].", It.IsAny<InvalidOperationException>()));
+		_logMethods.Verify(l => l.Error("StateMachineInterpreter", UnhandledErrorMessage, It.IsAny<Exception>()));
 		_logMethods.VerifyNoOtherCalls();
 	}
 
@@ -437,6 +442,9 @@ public class DataModelTest
 				case Level.Info when prms.ContainsKey("Parameter"):
 					logMethods.Info(source.Name, message, DataModelValue.FromObject(prms["Parameter"].Value));
 
+					break;
+				// The machines of these tests end with a closed queue: the interpreter's record of that is not what they check.
+				case Level.Info when source == typeof(StateMachineInterpreter):
 					break;
 				case Level.Info:
 					logMethods.Info(source.Name, message, arg: default);

@@ -44,8 +44,13 @@ public class ScriptDestroyTest
 							   """;
 
 	[TestMethod]
-	[Ignore("EcmaScriptEngine: a script has no timeout, step limit or cancellation, so a destroy of the machine cannot interrupt a running script: Run keeps going until the script ends by itself.")]
-	public async Task DestroyInterruptsRunningScript()
+	public Task DestroyInterruptsRunningScript() => RunAndDestroy(destroyBeforeRun: false);
+
+	[TestMethod]
+	[Ignore("EcmaScriptEngine.RunScript: a script that starts after the destroy signal runs without the destroy token, as an exit handler has to, so a looping script that starts before the interpreter acts on the signal is never stopped.")]
+	public Task DestroyBeforeTheScriptStartsStopsTheScript() => RunAndDestroy(destroyBeforeRun: true);
+
+	private static async Task RunAndDestroy(bool destroyBeforeRun)
 	{
 		var script = new LoopingScript();
 
@@ -63,17 +68,29 @@ public class ScriptDestroyTest
 			});
 
 		var interpreter = await container.GetRequiredService<IStateMachineInterpreter>();
+
+		if (destroyBeforeRun)
+		{
+			interpreter.TriggerDestroySignal();
+		}
+
 		var run = Task.Run(async () => await interpreter.Run());
 
 		try
 		{
-			Assert.IsTrue(script.Started.Wait(TimeSpan.FromSeconds(30)), "The script did not start.");
+			if (!destroyBeforeRun)
+			{
+				Assert.IsTrue(script.Started.Wait(TimeSpan.FromSeconds(30)), "The script did not start.");
 
-			interpreter.TriggerDestroySignal();
+				interpreter.TriggerDestroySignal();
+			}
 
-			var ended = await Task.Run(() => run.Wait(TimeSpan.FromSeconds(5)));
+			// The wait handle tells that the run has ended, however it ended: Task.Wait would throw the exception of a destroyed run.
+			var ended = await Task.Run(() => ((IAsyncResult)run).AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(5)));
 
 			Assert.IsTrue(ended, "The script was still running 5 seconds after the destroy signal.");
+
+			await Assert.ThrowsAsync<StateMachineDestroyedException>(async () => await run);
 		}
 		finally
 		{

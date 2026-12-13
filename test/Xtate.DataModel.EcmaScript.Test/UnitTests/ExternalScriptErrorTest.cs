@@ -49,7 +49,6 @@ public class ExternalScriptErrorTest
 	}
 
 	[TestMethod]
-	[Ignore("InterpreterModelGetter.GetInterpreterModel: ThrowIfErrors in the finally block replaces the exception of the failed model build (here the IOException of a missing script) with the validation errors, so the cause is lost.")]
 	public async Task MissingScriptFileIsNotHiddenByValidationErrors()
 	{
 		await WithScriptFolder(async folder =>
@@ -61,7 +60,6 @@ public class ExternalScriptErrorTest
 	}
 
 	[TestMethod]
-	[Ignore("EcmaScriptExternalScriptExpressionEvaluator.SetContent: a syntax error in an external script escapes as the raw parser exception; an inline script reports it through the error processor as a StateMachineValidationException.")]
 	public async Task SyntaxErrorInExternalScriptIsReportedAsValidationError()
 	{
 		await WithScriptFolder(async folder =>

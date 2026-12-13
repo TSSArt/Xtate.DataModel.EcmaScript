@@ -123,6 +123,9 @@
   <data name="ErrorMessage_InvalidLocationExpression" xml:space="preserve">
     <value>Statement must be a single assignable variable or object property.</value>
   </data>
+  <data name="ErrorMessage_ExternalScriptSyntaxError" xml:space="preserve">
+    <value>External script '{0}': {1}</value>
+  </data>
   <data name="Exception_ExternalScriptMissed" xml:space="preserve">
     <value>External script missed.</value>
   </data>

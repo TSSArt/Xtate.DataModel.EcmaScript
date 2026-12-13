@@ -16,7 +16,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using Xtate.Ancestor;
+using Xtate.Logging.Extensions;
 using Xtate.StateMachine;
+using Xtate.StateMachine.Validator;
 
 namespace Xtate.DataModel.EcmaScript.Services;
 
@@ -26,6 +28,8 @@ public class EcmaScriptExternalScriptExpressionEvaluator(IExternalScriptExpressi
 	private EcmaScriptProgram? _program;
 
 	public required Func<ValueTask<EcmaScriptEngine>> EngineFactory { private get; [SetByIoC] init; }
+
+	public required IErrorProcessorService<EcmaScriptExternalScriptExpressionEvaluator> ErrorProcessorService { private get; [SetByIoC] init; }
 
 #region Interface IAncestorProvider
 
@@ -48,7 +52,25 @@ public class EcmaScriptExternalScriptExpressionEvaluator(IExternalScriptExpressi
 
 #region Interface IExternalScriptConsumer
 
-	public void SetContent(string content) => _program = new EcmaScriptProgram(Engine.PrepareScript(content));
+	public void SetContent(string content)
+	{
+		var program = EcmaScriptProgram.ParseScript(content);
+
+		if (!program.HasErrors)
+		{
+			_program = program;
+
+			return;
+		}
+
+		// A syntax error goes through the error processor, as in an inline script. The address is the one of the script, without user info and query.
+		var address = externalScriptExpression.Uri?.ToLogString();
+
+		foreach (var parserException in program.Errors)
+		{
+			ErrorProcessorService.AddError(externalScriptExpression, Res.Format(Resources.ErrorMessage_ExternalScriptSyntaxError, address, EcmaScriptDataModelHandler.GetErrorMessage(parserException)));
+		}
+	}
 
 #endregion
 

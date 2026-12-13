@@ -57,7 +57,7 @@ public class EcmaScriptDataModelHandler : DataModelHandlerBase
 
 	public override string ConvertToText(DataModelValue value) => DataModelConverter.ToJson(value, DataModelConverter.JsonOptions.WriteIndented | DataModelConverter.JsonOptions.UndefinedToSkipOrNull);
 
-	private static string GetErrorMessage(ParseError error) => @$"{error} ({error.Description}). Line: {error.LineNumber}. Column: {error.Column + 1}.";
+	internal static string GetErrorMessage(ParseError error) => @$"{error} ({error.Description}). Line: {error.LineNumber}. Column: {error.Column + 1}.";
 
 	protected override void Visit(ref IForEach forEach)
 	{

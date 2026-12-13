@@ -133,6 +133,15 @@ namespace Xtate.DataModel.EcmaScript {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to External script &apos;{0}&apos;: {1}.
+        /// </summary>
+        internal static string ErrorMessage_ExternalScriptSyntaxError {
+            get {
+                return ResourceManager.GetString("ErrorMessage_ExternalScriptSyntaxError", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to External script missed..
         /// </summary>
         internal static string Exception_ExternalScriptMissed {

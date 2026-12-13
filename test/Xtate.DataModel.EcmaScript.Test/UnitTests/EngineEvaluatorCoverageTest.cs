@@ -314,7 +314,7 @@ public class EngineEvaluatorCoverageTest
 		var engine = CreateEngine(dataModel);
 		var uri = new Uri("https://example.test/script.js");
 		var source = Mock.Of<IExternalScriptExpression>(expression => expression.Uri == uri);
-		var evaluator = new EcmaScriptExternalScriptExpressionEvaluator(source) { EngineFactory = () => new ValueTask<EcmaScriptEngine>(engine) };
+		var evaluator = new EcmaScriptExternalScriptExpressionEvaluator(source) { EngineFactory = () => new ValueTask<EcmaScriptEngine>(engine), ErrorProcessorService = null! };
 
 		Assert.AreSame(source, ((IAncestorProvider)evaluator).Ancestor);
 		Assert.AreEqual(uri, evaluator.Uri);

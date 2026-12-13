@@ -16,6 +16,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System.Globalization;
+using System.Threading;
+using Jint.Constraints;
 using Jint.Runtime.Descriptors;
 using Xtate.DataModel.EcmaScript.Internal;
 using Xtate.DataTypes;
@@ -26,6 +28,8 @@ namespace Xtate.DataModel.EcmaScript.Services;
 public class EcmaScriptEngine
 {
 	private static readonly JsValue In = @"In";
+
+	private readonly OperationDeadlineConstraint _destroyConstraint = new();
 
 	private readonly Dictionary<string, JsValue> _variableSet = [];
 
@@ -44,11 +48,30 @@ public class EcmaScriptEngine
 
 	public required IInStateController InStateController { private get; [SetByIoC] init; }
 
-	private static void SetEngineOptions(Options options) =>
+	private void SetEngineOptions(Options options) =>
 		options
 			.Culture(CultureInfo.InvariantCulture)
 			.LimitRecursion(1024)
+			.Constraint(_destroyConstraint)
 			.Strict();
+
+	// Jint stops a running script through its cancellation constraint when the machine is destroyed. Only the scripts that run at that
+	// moment are stopped: a script that starts after the destroy, such as an exit handler, runs on.
+	private T RunScript<T, TArg>(Func<TArg, T> run, TArg argument)
+	{
+		var token = DataModelController.DestroyToken;
+
+		_destroyConstraint.Begin(Timeout.InfiniteTimeSpan, token.IsCancellationRequested ? CancellationToken.None : token);
+
+		try
+		{
+			return run(argument);
+		}
+		finally
+		{
+			_destroyConstraint.End();
+		}
+	}
 
 	private bool InState(string state) => InStateController.InState((Identifier)state);
 
@@ -100,21 +123,21 @@ public class EcmaScriptEngine
 	{
 		SyncRootVariables(DataModelController.DataModel);
 
-		return new ValueTask<JsValue>(JintEngine.EvaluateAsync(program.Script));
+		return new ValueTask<JsValue>(RunScript(static (state) => state.Engine.EvaluateAsync(state.Program.Script), (Engine: JintEngine, Program: program)));
 	}
 
 	public ValueTask Exec(EcmaScriptProgram program)
 	{
 		SyncRootVariables(DataModelController.DataModel);
 
-		return new ValueTask(JintEngine.EvaluateAsync(program.Script));
+		return new ValueTask(RunScript(static (state) => state.Engine.EvaluateAsync(state.Program.Script), (Engine: JintEngine, Program: program)));
 	}
 
 	public void Call(JsValue callable, params JsValue[] jsValues)
 	{
 		SyncRootVariables(DataModelController.DataModel);
 
-		JintEngine.Call(callable, jsValues);
+		RunScript(static (state) => state.Engine.Call(state.Callable, state.Values), (Engine: JintEngine, Callable: callable, Values: jsValues));
 	}
 
 	public void SetValue(JsValue property, JsValue value)
