@@ -336,7 +336,9 @@ public class StandardBuiltInsScxmlTest
 																													  {
 																														  s.AddModule<LoggingModule>();
 																														  s.AddConstant(stateMachine);
-																														  s.AddConstant(Mock.Of<IStateMachineSessionId>(static id => id.SessionId == SessionId.FromString("test-session")));
+																														  s.AddConstant(
+																															  Mock.Of<IStateMachineSessionId>(static id => id.SessionId ==
+																																  SessionId.FromString("test-session")));
 																														  s.AddConstant(Mock.Of<IEventReader>());
 																														  s.AddConstant(errorLog);
 																														  s.AddImplementation<ErrorLogWriter>().For<ILogProvider>();
