@@ -91,6 +91,7 @@ public class DataModelTest
 																													  {
 																														  s.AddModule<LoggingModule>();
 																														  s.AddConstant(stateMachine);
+																														  s.AddConstant(Mock.Of<IStateMachineSessionId>(static id => id.SessionId == SessionId.FromString("test-session")));
 																														  s.AddConstant(_logMethods.Object);
 																														  s.AddConstant(_eventQueueReader.Object);
 																														  s.AddImplementation<TestLogWriter>()
