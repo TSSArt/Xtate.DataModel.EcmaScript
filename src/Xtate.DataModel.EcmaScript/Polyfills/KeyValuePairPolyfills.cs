@@ -17,8 +17,9 @@
 
 #if !NETCOREAPP2_0 && !NETCOREAPP2_1_OR_GREATER && !NETSTANDARD2_1
 
-// ReSharper disable once CheckNamespace
+#pragma warning disable IDE0130
 namespace System.Collections.Generic;
+#pragma warning restore IDE0130
 
 internal static class KeyValuePairPolyfills
 {
