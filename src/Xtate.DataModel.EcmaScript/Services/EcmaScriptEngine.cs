@@ -95,15 +95,12 @@ public class EcmaScriptEngine
 				continue;
 			}
 
-			if (!_variableSet.TryGetValue(key, out var jsValue))
+			// The property reads and writes the data model itself: it is defined once, for as long as the variable exists.
+			if (!_variableSet.ContainsKey(key))
 			{
-				jsValue = key;
+				JsValue jsValue = key;
 
 				_variableSet.Add(key, jsValue);
-			}
-
-			if (global.GetOwnProperty(jsValue) is not ProxyPropertyDescriptor)
-			{
 				global.DefineOwnProperty(jsValue, new ProxyPropertyDescriptor(JintEngine, dataModel, key));
 			}
 		}
