@@ -20,7 +20,6 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using Xtate.DataModel.EcmaScript.Internal;
 using Xtate.DataModel.EcmaScript.Services;
 using Xtate.DataTypes;
 
