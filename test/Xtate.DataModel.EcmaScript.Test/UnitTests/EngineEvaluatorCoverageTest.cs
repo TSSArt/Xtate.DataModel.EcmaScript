@@ -20,6 +20,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Mime;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using Acornima.Ast;
 using Jint;
@@ -27,9 +28,11 @@ using Jint.Native;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Xtate.Ancestor;
+using Xtate.DataModel.EcmaScript.DependencyInjection;
 using Xtate.DataModel.EcmaScript.Internal;
 using Xtate.DataModel.EcmaScript.Services;
 using Xtate.DataTypes;
+using Xtate.IoC;
 using Xtate.ResourceLoaders;
 using Xtate.StateMachine;
 
@@ -39,6 +42,55 @@ namespace Xtate.DataModel.EcmaScript.Test.UnitTests;
 public class EngineEvaluatorCoverageTest
 {
 	private static JsValue EngineEval(EcmaScriptEngine engine, Prepared<Script> program) => engine.Eval(new EcmaScriptProgram(program)).AsTask().Result;
+
+	[TestMethod]
+	public async Task ScriptGlobalsPersistWithinTheirScopeAndStayIndependentAcrossScopes()
+	{
+		static void Configure(IServiceCollection services)
+		{
+			var data = new DataModelList();
+			services.AddConstant(Mock.Of<IDataModelController>(controller => controller.DataModel == data));
+			services.AddConstant(Mock.Of<IInStateController>());
+		}
+
+		await using var container = Container.Create<EcmaScriptDataModelHandlerModule>();
+		var factory = await container.GetRequiredService<IServiceScopeFactory>();
+		await using var first = factory.CreateScope(Configure);
+		await using var second = factory.CreateScope(Configure);
+		var firstEngine = await first.ServiceProvider.GetRequiredService<EcmaScriptEngine>();
+		var secondEngine = await second.ServiceProvider.GetRequiredService<EcmaScriptEngine>();
+
+		await firstEngine.Exec(Compile("var label = 'first'"));
+		Assert.AreEqual(expected: "undefined", (await secondEngine.Eval(Compile("typeof label"))).AsString());
+		await secondEngine.Exec(Compile("var label = 'second'"));
+
+		var sameScope = await first.ServiceProvider.GetRequiredService<EcmaScriptEngine>();
+		var readLabel = Compile("label");
+		Assert.AreEqual(expected: "first", (await sameScope.Eval(readLabel)).AsString());
+		Assert.AreEqual(expected: "second", (await secondEngine.Eval(readLabel)).AsString());
+	}
+
+	[TestMethod]
+	public async Task CancellingOneEngineLeavesTheSameProgramUsableInAnotherEngine()
+	{
+		using var destroy = new CancellationTokenSource();
+		var first = new DataModelList { ["counter"] = 0 };
+		var second = new DataModelList { ["counter"] = 10 };
+		var controller = new Mock<IDataModelController>();
+		controller.SetupGet(static value => value.DataModel).Returns(first);
+		controller.SetupGet(static value => value.DestroyToken).Returns(destroy.Token);
+		var stopped = new EcmaScriptEngine { DataModelController = controller.Object, InStateController = Mock.Of<IInStateController>() };
+		var running = CreateEngine(second);
+		var increment = Compile("counter += 1");
+
+		await stopped.Exec(increment);
+		destroy.Cancel();
+		await Assert.ThrowsAsync<OperationCanceledException>(async () => await stopped.Exec(increment));
+		await running.Exec(increment);
+
+		Assert.AreEqual(expected: 1, first["counter"].AsNumber().ToInt32());
+		Assert.AreEqual(expected: 11, second["counter"].AsNumber().ToInt32());
+	}
 
 	[TestMethod]
 	public void EngineSynchronizesGlobalVariablesAndTheInPredicate()
