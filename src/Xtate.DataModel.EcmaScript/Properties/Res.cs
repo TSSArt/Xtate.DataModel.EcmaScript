@@ -28,4 +28,11 @@ internal static class Res
 								object? arg1,
 								object? arg2) =>
 		string.Format(Resources.Culture, format, arg0, arg1, arg2);
+
+	public static string Format(string format,
+								object? arg0,
+								object? arg1,
+								object? arg2,
+								object? arg3) =>
+		string.Format(Resources.Culture, format, arg0, arg1, arg2, arg3);
 }

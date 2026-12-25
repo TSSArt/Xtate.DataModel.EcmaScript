@@ -130,7 +130,7 @@ public class DataModelHandlerCoverageTest
 
 		handler.Process(ref invalid);
 
-		errors.Verify(processor => processor.AddError(It.IsAny<object>(), It.Is<string>(message => message.Contains("Line:", StringComparison.Ordinal)), null), Times.AtLeastOnce);
+		errors.Verify(processor => processor.AddError(It.IsAny<object>(), It.Is<string>(message => message.Contains("Ln:", StringComparison.Ordinal)), null), Times.AtLeastOnce);
 	}
 
 	[TestMethod]

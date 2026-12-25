@@ -70,6 +70,15 @@ namespace Xtate.DataModel.EcmaScript {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to External script &apos;{0}&apos;: {1}.
+        /// </summary>
+        internal static string ErrorMessage_ExternalScriptSyntaxError {
+            get {
+                return ResourceManager.GetString("ErrorMessage_ExternalScriptSyntaxError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Statement must be a single assignable variable or object property..
         /// </summary>
         internal static string ErrorMessage_InvalidLocationExpression {
@@ -84,6 +93,15 @@ namespace Xtate.DataModel.EcmaScript {
         internal static string ErrorMessage_LocationExpressionMustBePresent {
             get {
                 return ResourceManager.GetString("ErrorMessage_LocationExpressionMustBePresent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} ({1}). Ln: {2}. Col: {3}..
+        /// </summary>
+        internal static string ErrorMessage_ParseError {
+            get {
+                return ResourceManager.GetString("ErrorMessage_ParseError", resourceCulture);
             }
         }
         
@@ -105,42 +123,6 @@ namespace Xtate.DataModel.EcmaScript {
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to Assertion failed..
-        /// </summary>
-        internal static string Exception_AssertionFailed {
-            get {
-                return ResourceManager.GetString("Exception_AssertionFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} ({1})..
-        /// </summary>
-        internal static string Exception_AssertUnmatched {
-            get {
-                return ResourceManager.GetString("Exception_AssertUnmatched", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} ({1}:{2})..
-        /// </summary>
-        internal static string Exception_AssertUnmatchedWithValue {
-            get {
-                return ResourceManager.GetString("Exception_AssertUnmatchedWithValue", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to External script &apos;{0}&apos;: {1}.
-        /// </summary>
-        internal static string ErrorMessage_ExternalScriptSyntaxError {
-            get {
-                return ResourceManager.GetString("ErrorMessage_ExternalScriptSyntaxError", resourceCulture);
-            }
-        }
-
         /// <summary>
         ///   Looks up a localized string similar to External script missed..
         /// </summary>
@@ -165,15 +147,6 @@ namespace Xtate.DataModel.EcmaScript {
         internal static string Exception_NameOfLocationExpressionCantBeEvaluated {
             get {
                 return ResourceManager.GetString("Exception_NameOfLocationExpressionCantBeEvaluated", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Unmatched value..
-        /// </summary>
-        internal static string Exception_UnmatchedValue {
-            get {
-                return ResourceManager.GetString("Exception_UnmatchedValue", resourceCulture);
             }
         }
     }
