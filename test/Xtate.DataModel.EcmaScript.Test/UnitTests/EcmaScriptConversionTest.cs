@@ -45,6 +45,17 @@ public class EcmaScriptConversionTest
 	}
 
 	[TestMethod]
+	[Ignore("EcmaScriptHelper.JsValueToDataModelValue follows an object that contains itself until the stack overflows, which ends the process")]
+	public void HelperConvertsAnObjectThatContainsItself()
+	{
+		var value = CreateEngine().JintEngine.Evaluate("var a = { name: 'a' }; a.self = a; a");
+
+		var list = EcmaScriptHelper.JsValueToDataModelValue(value).AsList();
+
+		Assert.AreSame(list, list["self"].AsList());
+	}
+
+	[TestMethod]
 	public void HelperCreatesLiveWrappersForLists()
 	{
 		var engine = CreateEngine();
