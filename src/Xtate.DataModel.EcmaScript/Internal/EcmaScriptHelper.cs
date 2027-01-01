@@ -47,7 +47,10 @@ internal static class EcmaScriptHelper
 			list.IsArray ? ObjectWrapper.Create(engine, new DataModelListWrapper(engine, list)) : new DataModelObjectWrapper(engine, list);
 	}
 
-	public static DataModelValue JsValueToDataModelValue(JsValue jsValue) =>
+	/// <summary>Every object becomes one list, however many times it is referenced, from inside of itself too.</summary>
+	public static DataModelValue JsValueToDataModelValue(JsValue jsValue) => JsValueToDataModelValue(jsValue, map: null);
+
+	private static DataModelValue JsValueToDataModelValue(JsValue jsValue, Dictionary<ObjectInstance, DataModelList>? map) =>
 		jsValue.Type switch
 		{
 			Types.Undefined                    => DataModelValue.Undefined,
@@ -56,11 +59,11 @@ internal static class EcmaScriptHelper
 			Types.String                       => jsValue.ToString(),
 			Types.Number                       => jsValue.AsNumber(),
 			Types.Object when jsValue.IsDate() => jsValue.AsDate().ToDateTime(),
-			Types.Object                       => ObjectInstanceToDataModelValue(jsValue.AsObject()),
+			Types.Object                       => ObjectInstanceToDataModelValue(jsValue.AsObject(), map),
 			_                                  => throw Infra.Unmatched(jsValue.Type)
 		};
 
-	private static DataModelValue ObjectInstanceToDataModelValue(ObjectInstance objectInstance)
+	private static DataModelValue ObjectInstanceToDataModelValue(ObjectInstance objectInstance, Dictionary<ObjectInstance, DataModelList>? map)
 	{
 		if (objectInstance is IObjectWrapper { Target: { } target })
 		{
@@ -74,18 +77,26 @@ internal static class EcmaScriptHelper
 			}
 		}
 
+		map ??= [];
+
+		if (map.TryGetValue(objectInstance, out var convertedList))
+		{
+			return convertedList;
+		}
+
 		switch (objectInstance)
 		{
 			case ArrayInstance array:
 			{
 				var list = new DataModelList();
 				list.SetMetaTypeAsArray();
+				map.Add(array, list);
 
 				foreach (var (key, _) in array.GetOwnProperties())
 				{
 					if (IsArrayIndex(key, out var index))
 					{
-						list[index] = JsValueToDataModelValue(array.Get(key));
+						list[index] = JsValueToDataModelValue(array.Get(key), map);
 					}
 				}
 
@@ -95,10 +106,11 @@ internal static class EcmaScriptHelper
 			{
 				var list = new DataModelList();
 				list.SetMetaTypeAsObject();
+				map.Add(objectInstance, list);
 
 				foreach (var (key, _) in objectInstance.GetOwnProperties())
 				{
-					list.Add(key.ToString(), JsValueToDataModelValue(objectInstance.Get(key)));
+					list.Add(key.ToString(), JsValueToDataModelValue(objectInstance.Get(key), map));
 				}
 
 				return list;
