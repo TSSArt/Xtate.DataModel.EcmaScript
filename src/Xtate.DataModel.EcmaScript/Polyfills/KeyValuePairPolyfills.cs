@@ -16,7 +16,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #if !NETCOREAPP2_0 && !NETCOREAPP2_1_OR_GREATER && !NETSTANDARD2_1
-
 #pragma warning disable IDE0130
 namespace System.Collections.Generic;
 #pragma warning restore IDE0130
