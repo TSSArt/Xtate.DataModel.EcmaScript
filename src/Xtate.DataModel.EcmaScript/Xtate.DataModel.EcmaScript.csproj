@@ -16,6 +16,7 @@
 	<ItemGroup>
 		<PackageReference Include="Xtate.SharedContent" PrivateAssets="all" />
 		<PackageReference Include="Jint" />
+		<PackageReference Include="Jint.Localization" />
 		<PackageReference Include="ConfigureAwaitChecker.Analyzer" PrivateAssets="all" />
 	</ItemGroup>
 

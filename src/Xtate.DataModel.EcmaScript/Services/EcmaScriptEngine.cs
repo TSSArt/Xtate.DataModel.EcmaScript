@@ -51,6 +51,7 @@ public class EcmaScriptEngine
 	private void SetEngineOptions(Options options) =>
 		options
 			.Culture(CultureInfo.InvariantCulture)
+			.UseLocalization() // Without it, Intl and toLocaleString write English only.
 			.LimitRecursion(1024)
 			.Constraint(_destroyConstraint)
 			.Strict();

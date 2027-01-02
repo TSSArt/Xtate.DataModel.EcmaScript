@@ -4,7 +4,7 @@
 [![CodeQL](https://github.com/TSSArt/Xtate.DataModel.EcmaScript/actions/workflows/codeql.yml/badge.svg)](https://github.com/TSSArt/Xtate.DataModel.EcmaScript/actions/workflows/codeql.yml)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 
-Xtate.DataModel.EcmaScript adds an ECMAScript data-model handler to [Xtate.Core](https://www.nuget.org/packages/Xtate.Core/). It uses [Jint](https://github.com/sebastienros/jint) to evaluate SCXML expressions and executable content identified by `datamodel="ecmascript"`.
+Xtate.DataModel.EcmaScript adds an ECMAScript data-model handler to [Xtate.Core](https://www.nuget.org/packages/Xtate.Core/). It uses [Jint](https://github.com/sebastienros/jint) to evaluate SCXML expressions and executable content identified by `datamodel="ecmascript"`. With `Jint.Localization`, `Intl` and `toLocaleString` write every language a script names; without a name they use the invariant culture.
 
 ## Features
 
